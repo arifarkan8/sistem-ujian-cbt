@@ -94,9 +94,14 @@ export default function TambahSiswaPage() {
                             <label className="block text-sm font-medium text-slate-700">Jurusan *</label>
                             <select id="jurusan" value={formData.jurusan} onChange={handleChange} required className="w-full bg-slate-50 text-slate-900 px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 outline-none appearance-none">
                                 <option value="">Pilih...</option>
-                                <option value="Teknik Informatika">Teknik Informatika</option>
-                                <option value="Desain Grafis">Desain Grafis</option>
-                                <option value="Administrasi">Administrasi</option>
+                                <option value="Teknik Mesin">Teknik Mesin</option>
+                                <option value="eknik Otomotif">Teknik Otomotif</option>
+                                <option value="Teknik Elektronika">Teknik Elektronika</option>
+                                <option value="Teknik Ketenagalistrikan">Teknik Ketenagalistrikan</option>
+                                <option value="Teknik Komputer dan Telekomunikas">Teknik Komputer dan Telekomunikas</option>
+                                <option value="Bisnis dan Manajemen">Bisnis dan Manajemen</option>
+                                <option value="Pariwisata">Pariwisata</option>
+                                <option value="Seni dan Industri Kreatif">Seni dan Industri Kreatif</option>
                             </select>
                         </div>
 

@@ -9,13 +9,14 @@ export async function POST(req) {
     const tokenAuth = authHeader.split(" ")[1];
     jwt.verify(tokenAuth, process.env.JWT_SECRET || "secret_dev");
 
-    const { mapelId, token, status, durationMinutes = 60 } = await req.json();
+    const { mapelId, kelasId, token, status, durationMinutes = 60 } = await req.json();
 
-    if (!mapelId || !token) {
-      return Response.json({ message: "mapelId dan token diperlukan" }, { status: 400 });
+    if (!mapelId || !kelasId || !token) {
+      return Response.json({ message: "mapelId, kelasId, dan token diperlukan" }, { status: 400 });
     }
 
     const parsedMapelId = parseInt(String(mapelId).replace(/\D/g, '')) || 1;
+    const parsedKelasId = parseInt(String(kelasId).replace(/\D/g, '')) || 0;
     
     const now = new Date();
     const waktuSelesai = new Date(now.getTime() + durationMinutes * 60000);
@@ -29,7 +30,10 @@ export async function POST(req) {
     const statusDatabase = status === "TERBUKA" ? "Berjalan" : "Selesai";
 
     const existingSesi = await prisma.sesiUjian.findFirst({
-      where: { mapelId: parsedMapelId },
+      where: {
+        mapelId: parsedMapelId,
+        kelasId: parsedKelasId,
+      },
       orderBy: { id: 'desc' }
     });
 
@@ -118,11 +122,13 @@ export async function GET(req) {
       daftarMapel: daftarMapel,
       sesiAktif: aktiveSesi ? {
         mapelId: aktiveSesi.mapelId,
+        kelasId: aktiveSesi.kelasId,
         token: aktiveSesi.token,
         status: statusGuru,
         durationMinutes: savedDuration,
-        // KUNCI PERBAIKAN: Mengirim string nama kelas ke Frontend
-        kelas: aktiveSesi.kelas?.namaKelas || "Kelas Umum"
+        kelas: aktiveSesi.kelas?.namaKelas || "Kelas Umum",
+        tingkat: aktiveSesi.kelas?.tingkat || "",
+        jurusan: aktiveSesi.kelas?.jurusan || ""
       } : null
     });
   } catch (error) {

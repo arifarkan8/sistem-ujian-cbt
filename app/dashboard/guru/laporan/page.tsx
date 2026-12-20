@@ -72,7 +72,7 @@ export default function LaporanNilaiPage() {
     // Fungsi untuk mengambil token (Sesuaikan dengan cara Anda menyimpan token)
     const getToken = () => {
         if (typeof window !== "undefined") {
-            return localStorage.getItem("token"); // Ubah jika Anda pakai cookies/session
+            return localStorage.getItem("cbt_token"); // Ubah jika Anda pakai cookies/session
         }
         return null;
     };

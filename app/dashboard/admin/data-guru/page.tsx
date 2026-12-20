@@ -115,11 +115,8 @@ export default function DataGuruPage() {
                                         <td className="py-4 px-6 font-bold text-slate-800">{guru.nama}</td>
                                         <td className="py-4 px-6 text-slate-600">{guru.jabatan || "-"}</td>
                                         <td className="py-4 px-6 font-medium text-emerald-600">
-                                            {/* PERBAIKAN: Menampilkan relasi Mata Pelajaran */}
-                                            {guru.mapel && guru.mapel.length > 0 
-                                                ? guru.mapel.map((m: any) => m.namaMapel).join(", ") 
-                                                : "-"
-                                            }
+                                            {/* Tampilkan mata pelajaran utama yang diinput admin, jika ada. Jika tidak, tampilkan relasi Mapel (jika ada). */}
+                                            {guru.mapelUtama ? guru.mapelUtama : (guru.mapel && guru.mapel.length > 0 ? guru.mapel.map((m: any) => m.namaMapel).join(", ") : "-")}
                                         </td>
                                         <td className="py-4 px-6 text-center">
                                             {guru.user?.isActive ? (

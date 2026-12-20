@@ -20,53 +20,93 @@ export default function SesiTokenPage() {
     const [isSaving, setIsSaving] = useState(false);
     
     const [daftarMapel, setDaftarMapel] = useState<any[]>([]);
+    const [daftarKelas, setDaftarKelas] = useState<any[]>([]);
     const [selectedMapelId, setSelectedMapelId] = useState<string>('');
+    const [selectedTingkat, setSelectedTingkat] = useState<string>('X');
+    const [selectedJurusan, setSelectedJurusan] = useState<string>('');
+    const [selectedKelasId, setSelectedKelasId] = useState<string>('');
 
     useEffect(() => {
         const fetchInitialData = async () => {
             try {
-                const tokenAuth = localStorage.getItem('token'); 
+                const tokenAuth = localStorage.getItem('cbt_token');
 
-                const res = await fetch('/api/guru/token', {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${tokenAuth}` 
-                    }
-                });
-                
-                const result = await res.json();
-
-                if (res.ok) {
-                    if (result.daftarMapel) {
-                        setDaftarMapel(result.daftarMapel);
-                    }
-                    
-                    if (result.sesiAktif) {
-                        setManualToken(result.sesiAktif.token || '');
-                        setExamStatus(result.sesiAktif.status || 'TERTUTUP');
-                        
-                        if (result.sesiAktif.mapelId) {
-                            setSelectedMapelId(result.sesiAktif.mapelId.toString());
+                const [tokenRes, akademikRes] = await Promise.all([
+                    fetch('/api/guru/token', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${tokenAuth}`
                         }
-                        
-                        if (result.sesiAktif.durationMinutes) {
-                            setDuration(result.sesiAktif.durationMinutes);
+                    }),
+                    fetch('/api/admin/akademik', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${tokenAuth}`
+                        }
+                    })
+                ]);
+
+                const tokenResult = await tokenRes.json();
+                const akademikResult = await akademikRes.json();
+
+                if (tokenRes.ok) {
+                    if (tokenResult.daftarMapel) {
+                        setDaftarMapel(tokenResult.daftarMapel);
+                    }
+
+                    if (tokenResult.sesiAktif) {
+                        setManualToken(tokenResult.sesiAktif.token || '');
+                        setExamStatus(tokenResult.sesiAktif.status || 'TERTUTUP');
+                        setSelectedMapelId(tokenResult.sesiAktif.mapelId?.toString() || '');
+                        setSelectedKelasId(tokenResult.sesiAktif.kelasId?.toString() || '');
+                        setSelectedTingkat(tokenResult.sesiAktif.tingkat || 'X');
+                        setSelectedJurusan(tokenResult.sesiAktif.jurusan || '');
+
+                        if (tokenResult.sesiAktif.durationMinutes) {
+                            setDuration(tokenResult.sesiAktif.durationMinutes);
                         }
                     }
                 } else {
-                    console.error("Gagal mengambil data:", result.message);
+                    console.error('Gagal mengambil data sesi:', tokenResult.message);
                 }
+
+                if (akademikRes.ok) {
+                    const kelasData = akademikResult.data?.kelas || [];
+                    setDaftarKelas(kelasData);
+
+                    if ((!tokenResult.sesiAktif || !tokenResult.sesiAktif.jurusan) && kelasData.length > 0) {
+                        const availableJurusan = kelasData.find((k: any) => k.jurusan)?.jurusan || '';
+                        if (availableJurusan) {
+                            setSelectedJurusan(availableJurusan);
+                        }
+                    }
+                } else {
+                    console.error('Gagal mengambil data akademik:', akademikResult.message);
+                }
+
             } catch (error) {
-                console.error("Gagal mengambil data awal:", error);
+                console.error('Gagal mengambil data awal:', error);
             }
         };
 
         fetchInitialData();
     }, []);
 
+    useEffect(() => {
+        const availableKelasIds = daftarKelas
+            .filter((k: any) => k.tingkat === selectedTingkat && (selectedJurusan ? k.jurusan === selectedJurusan : true))
+            .map((k: any) => k.id.toString());
+
+        if (selectedKelasId && !availableKelasIds.includes(selectedKelasId)) {
+            setSelectedKelasId('');
+        }
+    }, [selectedTingkat, selectedJurusan, daftarKelas, selectedKelasId]);
+
     const handleSaveSesi = async () => {
         if (!selectedMapelId) return alert("Pilih Mata Pelajaran terlebih dahulu!");
+        if (!selectedKelasId) return alert("Pilih Kelas terlebih dahulu!");
         if (!manualToken) return alert("Mohon tentukan token terlebih dahulu!");
         
         const durasiAngka = Number(duration);
@@ -75,7 +115,7 @@ export default function SesiTokenPage() {
         setIsSaving(true);
 
         try {
-            const tokenAuth = localStorage.getItem('token');
+            const tokenAuth = localStorage.getItem('cbt_token');
 
             const res = await fetch('/api/guru/token', {
                 method: 'POST', 
@@ -85,6 +125,7 @@ export default function SesiTokenPage() {
                 },
                 body: JSON.stringify({
                     mapelId: selectedMapelId,
+                    kelasId: selectedKelasId,
                     token: manualToken,
                     status: examStatus,
                     durationMinutes: durasiAngka 
@@ -116,28 +157,78 @@ export default function SesiTokenPage() {
             </header>
 
             <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
-                <div className="flex items-center gap-4 w-full md:w-2/3">
-                    <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm border border-blue-100 shrink-0">
-                        <Hash size={28} />
+                <div className="flex flex-col gap-4 w-full md:w-2/3">
+                    <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm border border-blue-100 shrink-0">
+                            <Hash size={28} />
+                        </div>
+                        <div className="w-full">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Mata Pelajaran Anda</p>
+                            <select 
+                                value={selectedMapelId}
+                                onChange={(e) => setSelectedMapelId(e.target.value)}
+                                className="w-full text-lg font-bold text-slate-900 bg-transparent border-b-2 border-slate-100 pb-1 outline-none cursor-pointer hover:border-blue-300 focus:border-blue-500 transition-all appearance-none"
+                            >
+                                <option value="" disabled>-- Pilih Mata Pelajaran --</option>
+                                {daftarMapel.length > 0 ? (
+                                    daftarMapel.map((mapel) => (
+                                        <option key={mapel.id} value={mapel.id}>
+                                            {mapel.namaMapel}
+                                        </option>
+                                    ))
+                                ) : (
+                                    <option disabled>Belum ada Mapel yang ditugaskan</option>
+                                )}
+                            </select>
+                        </div>
                     </div>
-                    <div className="w-full">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Mata Pelajaran Anda</p>
-                        <select 
-                            value={selectedMapelId}
-                            onChange={(e) => setSelectedMapelId(e.target.value)}
-                            className="w-full text-lg font-bold text-slate-900 bg-transparent border-b-2 border-slate-100 pb-1 outline-none cursor-pointer hover:border-blue-300 focus:border-blue-500 transition-all appearance-none"
-                        >
-                            <option value="" disabled>-- Pilih Mata Pelajaran --</option>
-                            {daftarMapel.length > 0 ? (
-                                daftarMapel.map((mapel) => (
-                                    <option key={mapel.id} value={mapel.id}>
-                                        {mapel.namaMapel}
-                                    </option>
-                                ))
-                            ) : (
-                                <option disabled>Belum ada Mapel yang ditugaskan</option>
-                            )}
-                        </select>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2 block">Tingkat</label>
+                            <select
+                                value={selectedTingkat}
+                                onChange={(e) => setSelectedTingkat(e.target.value)}
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 font-bold outline-none focus:border-blue-500 transition-all"
+                            >
+                                <option value="X">X</option>
+                                <option value="XI">XI</option>
+                                <option value="XII">XII</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2 block">Jurusan</label>
+                            <select
+                                value={selectedJurusan}
+                                onChange={(e) => {
+                                    setSelectedJurusan(e.target.value);
+                                    setSelectedKelasId('');
+                                }}
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 font-bold outline-none focus:border-blue-500 transition-all"
+                            >
+                                <option value="" disabled>-- Pilih Jurusan --</option>
+                                {Array.from(new Set(daftarKelas.map((k: any) => k.jurusan).filter(Boolean))).map((jurusan: any) => (
+                                    <option key={jurusan} value={jurusan}>{jurusan}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2 block">Nama Kelas</label>
+                            <select
+                                value={selectedKelasId}
+                                onChange={(e) => setSelectedKelasId(e.target.value)}
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 font-bold outline-none focus:border-blue-500 transition-all"
+                            >
+                                <option value="" disabled>-- Pilih Kelas --</option>
+                                {daftarKelas
+                                    .filter((k: any) => k.tingkat === selectedTingkat && (selectedJurusan ? k.jurusan === selectedJurusan : true))
+                                    .map((kelas: any) => (
+                                        <option key={kelas.id} value={kelas.id}>{kelas.namaKelas}</option>
+                                    ))}
+                            </select>
+                        </div>
                     </div>
                 </div>
                 

@@ -1,13 +1,46 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, UserCircle, FileSpreadsheet, LogOut, Menu, X, ChevronLeft } from 'lucide-react';
 
+// PERUBAHAN: Tambahkan tipe data pengguna siswa agar nama dan NIS dapat disimpan dengan benar.
+interface SiswaUser {
+    nama?: string;
+    nis?: string;
+}
+
 export default function SiswaDashboardLayout({ children }: { children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    // PERUBAHAN: Simpan profil siswa dari API agar sidebar bisa menampilkan nama dan NIS yang sesuai.
+    const [user, setUser] = useState<SiswaUser | null>(null);
     const pathname = usePathname(); // Untuk mengecek halaman mana yang sedang aktif
+
+    // PERUBAHAN: Ambil data profil siswa secara dinamis saat layout di-render.
+    useEffect(() => {
+        const token = localStorage.getItem("cbt_token");
+        if (!token) return;
+
+        const fetchUserProfile = async () => {
+            try {
+                const response = await fetch("/api/siswa/profil", {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                setUser({ nama: data.nama, nis: data.nis });
+            } catch (error) {
+                console.error("Gagal mengambil profil siswa:", error);
+            }
+        };
+
+        fetchUserProfile();
+    }, []);
 
     const menuItems = [
         { name: 'Dashboard Ujian', icon: LayoutDashboard, href: '/dashboard/siswa' },
@@ -36,12 +69,21 @@ export default function SiswaDashboardLayout({ children }: { children: React.Rea
                         className={`flex items-center w-full p-2 hover:bg-slate-100 transition-colors rounded-lg cursor-pointer ${!isSidebarOpen && 'justify-center'}`}
                     >
                         <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold shrink-0">
-                            MA
+                            {/* PERUBAHAN: Avatar menampilkan inisial nama siswa yang sedang login. */}
+                            {user?.nama
+                                ? user.nama
+                                    .split(' ')
+                                    .slice(0, 2)
+                                    .map((word) => word[0])
+                                    .join('')
+                                    .toUpperCase()
+                                : 'MA'}
                         </div>
                         {isSidebarOpen && (
                             <div className="ml-3 overflow-hidden">
-                                <h2 className="text-sm font-bold text-slate-800 truncate">Muhammad Arif Arkan</h2>
-                                <p className="text-xs text-slate-500 truncate">231011403233</p>
+                                {/* PERUBAHAN: Menggunakan data nama dan NIS dari API jika tersedia. */}
+                                <h2 className="text-sm font-bold text-slate-800 truncate">{user?.nama || 'Nama Siswa'}</h2>
+                                <p className="text-xs text-slate-500 truncate">{user?.nis || 'NIS'}</p>
                             </div>
                         )}
                     </Link>
@@ -67,7 +109,7 @@ export default function SiswaDashboardLayout({ children }: { children: React.Rea
                     <Link href="/">
                         <button className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors font-medium ${!isSidebarOpen && 'justify-center'}`}>
                             <LogOut size={22} />
-                            {isSidebarOpen && <span>Keluar</span>}
+                            {isSidebarOpen && <span>Keluar Sistem</span>}
                         </button>
                     </Link>
                 </div>

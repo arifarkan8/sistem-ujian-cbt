@@ -150,7 +150,12 @@ export default function TambahGuruPage() {
                                 <option value="Matematika">Matematika</option>
                                 <option value="Bahasa Indonesia">Bahasa Indonesia</option>
                                 <option value="Bahasa Inggris">Bahasa Inggris</option>
-                                <option value="Pemrograman Web">Pemrograman Web</option>
+                                <option value="Pendidikan Agama dan Budi Pekerti">Pendidikan Agama dan Budi Pekerti</option>
+                                <option value="Pendidikan Pancasila dan Kewarganegaraan">Pendidikan Pancasila dan Kewarganegaraan</option>
+                                <option value="Bahasa Inggris">Bahasa Inggris</option>
+                                <option value="Pendidikan Jasmani, Olahraga, dan Kesehatan">Pendidikan Jasmani, Olahraga, dan Kesehatan</option>
+                                <option value="Seni Budaya dan Keterampilan Sosial">Seni Budaya dan Keterampilan Sosial</option>
+                                <option value="Sejarah Indonesia">Sejarah Indonesia</option>                              
                             </select>
                         </div>
 

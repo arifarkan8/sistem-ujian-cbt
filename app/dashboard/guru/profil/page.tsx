@@ -30,8 +30,8 @@ export default function ProfilGuruPage() {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                // FIX 1: Ubah menjadi cbt_token agar seragam
-                const token = localStorage.getItem("token") || localStorage.getItem("cbt_token");
+                // FIX 1: Gunakan token yang konsisten dari localStorage
+                const token = localStorage.getItem("cbt_token");
 
                 // Proteksi jika token kosong
                 if (!token || token === "null" || token === "undefined") {
@@ -90,7 +90,7 @@ export default function ProfilGuruPage() {
 
         try {
             // FIX 2: Memastikan pengambilan token menggunakan cbt_token
-            const token = localStorage.getItem("token") || localStorage.getItem("cbt_token");
+            const token = localStorage.getItem("cbt_token");
             const response = await fetch("/api/auth/ubah-password", {
                 method: "POST",
                 headers: {

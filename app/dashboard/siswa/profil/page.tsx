@@ -37,7 +37,6 @@ export default function ProfilSiswaPage() {
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
     // 2. FETCH DATA DARI API SISWA
-    // 2. FETCH DATA DARI API SISWA
     useEffect(() => {
         const fetchProfile = async () => {
             try {

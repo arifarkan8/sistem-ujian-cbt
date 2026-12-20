@@ -2,16 +2,63 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { KeyRound, ShieldAlert, ArrowLeft, Info, BookOpen, Clock, FileText } from 'lucide-react';
 
 export default function TokenVerificationPage() {
     const params = useParams();
+    const router = useRouter();
     const mapelId = params.mapelId as string;
     const [token, setToken] = useState('');
+    const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Simulasi mengubah URL dinamis menjadi Judul Mapel (contoh: pemrograman-web -> PEMROGRAMAN WEB)
     const mapelTitle = mapelId ? mapelId.replace(/-/g, ' ').toUpperCase() : 'MATA PELAJARAN';
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setError('');
+        const trimmedToken = token.trim().toUpperCase();
+
+        if (trimmedToken.length < 6) {
+            setError('Token ujian harus terdiri dari 6 karakter.');
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const authToken = typeof window !== 'undefined' ? localStorage.getItem('cbt_token') : null;
+            const response = await fetch('/api/ujian/join', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: authToken ? `Bearer ${authToken}` : '',
+                },
+                body: JSON.stringify({ token: trimmedToken }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                setError(data?.message || 'Token ujian tidak valid.');
+                return;
+            }
+
+            const sesiId = data?.sesi?.id;
+            if (!sesiId) {
+                setError('Gagal mendapatkan sesi ujian. Silakan coba lagi.');
+                return;
+            }
+
+            localStorage.setItem('cbt_sesi_id', sesiId.toString());
+            localStorage.setItem('sesiId', sesiId.toString());
+            router.push(`/ujian/${mapelId}`);
+        } catch (fetchError) {
+            console.error('Error saat memverifikasi token ujian:', fetchError);
+            setError('Terjadi kesalahan saat memverifikasi token. Coba lagi.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     return (
         <div className="max-w-3xl mx-auto pb-10">
@@ -48,7 +95,7 @@ export default function TokenVerificationPage() {
                     <div className="w-full h-px bg-slate-100 mb-10"></div>
 
                     {/* Form Input Token */}
-                    <form className="max-w-sm mx-auto space-y-8">
+                    <form className="max-w-sm mx-auto space-y-8" onSubmit={handleSubmit}>
                         <div className="text-center space-y-3">
                             <label htmlFor="token" className="block text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center justify-center gap-2">
                                 <KeyRound size={16} className="text-orange-500" /> Masukkan Token Ujian
@@ -68,6 +115,12 @@ export default function TokenVerificationPage() {
                             <p className="text-xs text-slate-400 font-medium">*Token diberikan oleh pengawas ruangan</p>
                         </div>
 
+                        {error ? (
+                            <div className="text-sm text-red-700 bg-red-50 border border-red-100 p-4 rounded-2xl">
+                                {error}
+                            </div>
+                        ) : null}
+
                         {/* Kotak Informasi Peringatan */}
                         <div className="bg-orange-50 border border-orange-100 p-4 rounded-2xl flex items-start gap-3">
                             <Info size={20} className="text-orange-600 shrink-0 mt-0.5" />
@@ -77,16 +130,14 @@ export default function TokenVerificationPage() {
                         </div>
 
                         {/* Tombol Mulai */}
-                        {/* Nantinya link ini diarahkan ke halaman antarmuka ujian sungguhan */}
-                        <Link href={`/ujian/${mapelId}`} className="block w-full">
-                            <button
-                                type="button"
-                                disabled={token.length < 6}
-                                className="w-full bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-black text-white font-bold py-4 rounded-xl transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-widest mt-2"
-                            >
-                                Mulai Kerjakan <ShieldAlert size={18} className={token.length < 6 ? "text-slate-400" : "text-orange-400"} />
-                            </button>
-                        </Link>
+                        <button
+                            type="submit"
+                            disabled={token.trim().length < 6 || isSubmitting}
+                            className="w-full bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-black text-white font-bold py-4 rounded-xl transition-all shadow-xl shadow-slate-900/20 active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-widest mt-2"
+                        >
+                            {isSubmitting ? 'Memeriksa Token...' : 'Mulai Kerjakan'}
+                            <ShieldAlert size={18} className={token.trim().length < 6 ? 'text-slate-400' : 'text-orange-400'} />
+                        </button>
                     </form>
 
                 </div>

@@ -51,7 +51,6 @@ export async function GET(req) {
         sesiUjian: {
           where: { kelasId: siswa.kelasId }, 
           orderBy: { id: "desc" },
-          take: 1 
         }
       },
       orderBy: {
@@ -59,47 +58,56 @@ export async function GET(req) {
       },
     });
 
-    return Response.json({
-      mapelList: mapelList.map((mapel) => {
-        const sesiAktif = mapel.sesiUjian[0];
-        let durasiMenit = 60;
-        let status = "DITUTUP";
+    const mapelListWithStatus = await Promise.all(mapelList.map(async (mapel) => {
+      const sesiBerjalan = mapel.sesiUjian.find((session) => session.status === "Berjalan");
+      const sesiMenunggu = mapel.sesiUjian.find((session) => session.status === "Menunggu");
+      const sesiAktif = sesiBerjalan || sesiMenunggu || mapel.sesiUjian[0];
 
-        if (sesiAktif) {
-            // Cek status berdasarkan database manajemen ujian
-            if (sesiAktif.status === "Berjalan") {
-                status = "Tersedia";
-            } else if (sesiAktif.status === "Menunggu") {
-                status = "MENUNGGU"; // Agar tidak langsung dianggap selesai/ditutup jika belum mulai
-            } else {
-                status = "SELESAI";
-            }
+      let durasiMenit = 60;
+      let status = "DITUTUP";
 
-            // Hitung durasi dari string berformat "HH:mm"
-            if (sesiAktif.waktuMulai && sesiAktif.waktuSelesai) {
-                const [jamMulai, menitMulai] = sesiAktif.waktuMulai.split(':').map(Number);
-                const [jamSelesai, menitSelesai] = sesiAktif.waktuSelesai.split(':').map(Number);
+      if (sesiAktif) {
+        const ujianSiswa = await prisma.ujianSiswa.findFirst({
+          where: { siswaId: siswa.id, sesiId: sesiAktif.id },
+        });
 
-                if (!isNaN(jamMulai) && !isNaN(jamSelesai)) {
-                    const totalMenitMulai = (jamMulai * 60) + menitMulai;
-                    const totalMenitSelesai = (jamSelesai * 60) + menitSelesai;
-                    
-                    durasiMenit = totalMenitSelesai - totalMenitMulai;
-                    if (durasiMenit < 0) durasiMenit += 24 * 60; 
-                }
-            }
+        if (ujianSiswa?.status === "SELESAI") {
+          status = "Selesai";
+        } else if (sesiAktif.status === "Berjalan") {
+          status = "Tersedia";
+        } else if (sesiAktif.status === "Menunggu") {
+          status = "Menunggu"; // Akhirnya jadwal ujian sudah dibuat, tapi belum mulai
+        } else {
+          status = "Ditutup"; // Sesi telah selesai atau tidak tersedia lagi
         }
 
-        return {
-          id: mapel.id,
-          slug: slugify(mapel.namaMapel),
-          namaMapel: mapel.namaMapel,
-          guru: mapel.guru?.nama || "Belum ditugaskan",
-          totalSoal: mapel.soal.length,
-          durasi: `${durasiMenit} Menit`,
-          status: status, 
-        };
-      }),
+        if (sesiAktif.waktuMulai && sesiAktif.waktuSelesai) {
+          const [jamMulai, menitMulai] = sesiAktif.waktuMulai.split(':').map(Number);
+          const [jamSelesai, menitSelesai] = sesiAktif.waktuSelesai.split(':').map(Number);
+
+          if (!isNaN(jamMulai) && !isNaN(jamSelesai)) {
+            const totalMenitMulai = (jamMulai * 60) + menitMulai;
+            const totalMenitSelesai = (jamSelesai * 60) + menitSelesai;
+            durasiMenit = totalMenitSelesai - totalMenitMulai;
+            if (durasiMenit < 0) durasiMenit += 24 * 60; 
+          }
+        }
+      }
+
+      return {
+        id: mapel.id,
+        sesiId: sesiAktif?.id || null,
+        slug: slugify(mapel.namaMapel),
+        namaMapel: mapel.namaMapel,
+        guru: mapel.guru?.nama || "Belum ditugaskan",
+        totalSoal: mapel.soal.length,
+        durasi: `${durasiMenit} Menit`,
+        status: status, 
+      };
+    }));
+
+    return Response.json({
+      mapelList: mapelListWithStatus,
     });
   } catch (error) {
     console.error("Error fetching siswa dashboard:", error);

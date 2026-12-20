@@ -4,9 +4,6 @@ import React, { useState, useEffect } from 'react';
 import {
     Search,
     FileText,
-    Trash2,
-    Pencil,
-    Eye,
     Plus,
     Hash,
     Database,
@@ -16,15 +13,23 @@ import Link from 'next/link';
 
 export default function DaftarBankSoalPage() {
     const [searchTerm, setSearchTerm] = useState('');
+    const [todayLabel, setTodayLabel] = useState('');
     
     // --- TAMBAHAN LOGIKA BACKEND ---
     const [soalList, setSoalList] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    
 
     useEffect(() => {
+        const today = new Date();
+        const formattedToday = new Intl.DateTimeFormat('id-ID', {
+            day: '2-digit', month: '2-digit', year: 'numeric'
+        }).format(today);
+        setTodayLabel(formattedToday);
+
         const fetchBankSoal = async () => {
             try {
-                const token = localStorage.getItem('token'); // Ambil token dari storage
+                const token = localStorage.getItem('cbt_token'); // Ambil token dari storage
 
                 const res = await fetch('/api/guru/soal', {
                     headers: {
@@ -35,11 +40,12 @@ export default function DaftarBankSoalPage() {
                 const result = await res.json();
                 
                 if (res.ok && result.data) {
-                    setSoalList(result.data);
+                    setSoalList(result.data.map((item: any) => ({
+                        ...item,
+                        tanggal: item.tanggal && item.tanggal !== '-' ? item.tanggal : formattedToday
+                    })));
                 } else if (res.status === 401) {
                     console.error("Sesi habis atau tidak memiliki akses.");
-                    // Opsional: Redirect ke halaman login jika token tidak valid
-                    // window.location.href = '/login'; 
                 }
             } catch (error) {
                 console.error("Gagal mengambil data daftar soal:", error);
@@ -50,6 +56,8 @@ export default function DaftarBankSoalPage() {
 
         fetchBankSoal();
     }, []);
+
+    // Aksi lihat/edit/hapus dihilangkan — guru hanya dapat meng-upload paket soal.
 
     // Logika pencarian: memfilter data asli berdasarkan inputan user
     const filteredSoalList = soalList.filter((soal) => 
@@ -99,23 +107,22 @@ export default function DaftarBankSoalPage() {
                         <thead>
                             <tr className="bg-slate-900 text-white text-[10px] uppercase tracking-[0.2em]">
                                 <th className="py-5 px-8 font-black">Paket Ujian</th>
-                                <th className="py-5 px-6 font-black text-center">Jumlah Soal</th>
-                                <th className="py-5 px-6 font-black text-center">Tgl Upload</th>
-                                <th className="py-5 px-6 font-black text-center">Status</th>
-                                <th className="py-5 px-8 font-black text-center text-right">Aksi</th>
+                                    <th className="py-5 px-6 font-black text-center">Jumlah Soal</th>
+                                    <th className="py-5 px-6 font-black text-center">Tgl Upload</th>
+                                    <th className="py-5 px-6 font-black text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {/* Handling State Loading & Kosong */}
-                            {isLoading ? (
+                                    {isLoading ? (
                                 <tr>
-                                    <td colSpan={5} className="py-10 text-center font-bold text-slate-400">
+                                    <td colSpan={4} className="py-10 text-center font-bold text-slate-400">
                                         Memuat data dari database...
                                     </td>
                                 </tr>
                             ) : filteredSoalList.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="py-10 text-center font-bold text-slate-400">
+                                    <td colSpan={4} className="py-10 text-center font-bold text-slate-400">
                                         Tidak ada soal yang ditemukan.
                                     </td>
                                 </tr>
@@ -151,13 +158,7 @@ export default function DaftarBankSoalPage() {
                                                 {soal.status ? soal.status.toUpperCase() : 'AKTIF'}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-8">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"><Eye size={18} /></button>
-                                                <button className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"><Pencil size={18} /></button>
-                                                <button className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={18} /></button>
-                                            </div>
-                                        </td>
+                                        {/* Kolom aksi dihilangkan — guru hanya dapat meng-upload paket soal baru */}
                                     </tr>
                                 ))
                             )}

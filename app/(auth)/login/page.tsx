@@ -1,8 +1,73 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Mail, Lock, ShieldCheck, LayoutDashboard, ArrowLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Mail, Lock, ShieldCheck, LayoutDashboard, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 export default function AdminLoginPage() {
+    const router = useRouter();
+    
+    // State untuk form input
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    
+    // State untuk UI
+    const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState("");
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : "";
+
+    // Fungsi Submit Login
+    const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setIsLoading(true);
+        setErrorMsg("");
+
+        try {
+            const res = await fetch(`${baseUrl}/api/auth/login`, { 
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ username, password }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.message || "Gagal melakukan login");
+            }
+
+            localStorage.setItem("cbt_token", data.token);
+            localStorage.setItem("cbt_user", JSON.stringify(data.user));
+
+            const destination =
+                data.user.role === "ADMIN" ? "/dashboard/admin" :
+                data.user.role === "GURU" ? "/dashboard/guru" :
+                data.user.role === "SISWA" ? "/dashboard/siswa" :
+                null;
+
+            if (!destination) {
+                throw new Error("Role pengguna tidak dikenali.");
+            }
+
+            setTimeout(() => {
+                router.push(destination);
+                // Fallback redirect jika HMR issues block navigation
+                setTimeout(() => {
+                    window.location.href = destination;
+                }, 500);
+            }, 100);
+
+        } catch (error: any) {
+            setErrorMsg(error.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4 md:p-8">
 
@@ -59,7 +124,13 @@ export default function AdminLoginPage() {
                         <p className="text-slate-500 mt-2 text-sm">Silakan masuk menggunakan akun NIP atau Email terdaftar.</p>
                     </div>
 
-                    <form className="space-y-6">
+                    {errorMsg && (
+                        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-sm font-semibold rounded-xl text-center">
+                            {errorMsg}
+                        </div>
+                    )}
+
+                    <form className="space-y-6" onSubmit={handleLogin}>
                         {/* Input NIP / Email */}
                         <div className="space-y-1.5">
                             <label htmlFor="identifier" className="block text-sm font-medium text-slate-700">
@@ -72,6 +143,8 @@ export default function AdminLoginPage() {
                                 <input
                                     type="text"
                                     id="identifier"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
                                     className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-4 focus:ring-slate-500/10 focus:border-slate-800 transition-all outline-none"
                                     placeholder="Masukkan NIP atau Email"
                                     required
@@ -85,34 +158,41 @@ export default function AdminLoginPage() {
                                 <label htmlFor="password" className="block text-sm font-medium text-slate-700">
                                     Kata Sandi
                                 </label>
-                                <Link href="#" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                                    Lupa Sandi?
-                                </Link>
                             </div>
                             <div className="relative group">
                                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                                     <Lock size={18} className="text-slate-400 group-focus-within:text-slate-800 transition-colors" />
                                 </div>
                                 <input
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     id="password"
-                                    className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-4 focus:ring-slate-500/10 focus:border-slate-800 transition-all outline-none"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-4 focus:ring-slate-500/10 focus:border-slate-800 transition-all outline-none"
                                     placeholder="••••••••"
                                     required
                                 />
+                                {/* Tombol Toggle Password */}
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                                >
+                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
                             </div>
                         </div>
 
                         {/* Tombol Masuk - Warna Gelap (Slate) agar beda dengan Biru Siswa */}
                         <div className="pt-4">
-                            <Link href="/dashboard/guru" className="block w-full">
-                                <button
-                                    type="button"
-                                    className="w-full bg-slate-900 hover:bg-black text-white font-semibold py-4 px-4 rounded-xl transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98]"
-                                >
-                                    Otorisasi Masuk
-                                </button>
-                            </Link>
+                            <button
+                                type="submit"
+                                disabled={isLoading}
+                                className="w-full bg-slate-900 hover:bg-black text-white font-semibold py-4 px-4 rounded-xl transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            >
+                                {isLoading && <Loader2 size={18} className="animate-spin" />}
+                                {isLoading ? "Mohon Tunggu..." : "Otorisasi Masuk"}
+                            </button>
                         </div>
 
                     </form>

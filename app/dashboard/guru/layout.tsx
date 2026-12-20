@@ -17,6 +17,12 @@ import {
     ChevronLeft
 } from 'lucide-react';
 
+// PERUBAHAN: Tambahkan tipe data profil guru
+interface GuruProfile {
+    nama?: string;
+    nip?: string;
+}
+
 export default function GuruDashboardLayout({ children }: { children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const pathname = usePathname();
@@ -25,10 +31,12 @@ export default function GuruDashboardLayout({ children }: { children: React.Reac
     // --- LOGIKA KEAMANAN (SATPAM) ---
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [userData, setUserData] = useState<any>(null);
+    // PERUBAHAN: Simpan profil guru dari API agar sidebar bisa menampilkan nama guru yang sesuai.
+    const [guruProfile, setGuruProfile] = useState<GuruProfile | null>(null);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        const userString = localStorage.getItem('user');
+        const token = localStorage.getItem('cbt_token');
+        const userString = localStorage.getItem('cbt_user');
 
         // Jika tidak ada tiket, tendang ke halaman login utama (sesuaikan path-nya jika beda)
         if (!token || !userString) {
@@ -49,13 +57,38 @@ export default function GuruDashboardLayout({ children }: { children: React.Reac
         } catch (error) {
             router.push('/');
         }
-    }, [router]);
+    }, []);
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        localStorage.removeItem('cbt_token');
+        localStorage.removeItem('cbt_user');
         router.push('/'); // Arahkan kembali ke portal utama setelah logout
     };
+
+    // PERUBAHAN: Ambil data profil guru secara dinamis saat layout di-render.
+    useEffect(() => {
+        const token = localStorage.getItem('cbt_token');
+        if (!token || !isAuthorized) return;
+
+        const fetchGuruProfile = async () => {
+            try {
+                const response = await fetch('/api/guru/profil', {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                setGuruProfile({ nama: data.nama, nip: data.nip });
+            } catch (error) {
+                console.error('Gagal mengambil profil guru:', error);
+            }
+        };
+
+        fetchGuruProfile();
+    }, [isAuthorized]);
     // --------------------------------
 
     const menuItems = [
@@ -93,12 +126,21 @@ export default function GuruDashboardLayout({ children }: { children: React.Reac
                         className={`flex items-center w-full p-2 hover:bg-slate-800 transition-colors rounded-lg cursor-pointer ${!isSidebarOpen && 'justify-center'}`}
                     >
                         <div className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center text-white font-bold shrink-0 shadow-lg shadow-purple-600/20 uppercase">
-                            {userData?.username?.substring(0, 2) || 'AD'}
+                            {/* PERUBAHAN: Avatar menampilkan inisial nama guru yang sedang login. */}
+                            {guruProfile?.nama
+                                ? guruProfile.nama
+                                    .split(' ')
+                                    .slice(0, 2)
+                                    .map((word) => word[0])
+                                    .join('')
+                                    .toUpperCase()
+                                : 'GU'}
                         </div>
                         {isSidebarOpen && (
                             <div className="ml-3 overflow-hidden">
-                                <h2 className="text-sm font-bold text-white truncate">{userData?.username || 'Administrator'}</h2>
-                                <p className="text-xs text-slate-400 truncate">NIP. 198012345678</p>
+                                {/* PERUBAHAN: Menampilkan nama guru dan NIP dari API. */}
+                                <h2 className="text-sm font-bold text-white truncate">{guruProfile?.nama || 'Nama Guru'}</h2>
+                                <p className="text-xs text-slate-400 truncate">NIP. {guruProfile?.nip || '-'}</p>
                             </div>
                         )}
                     </Link>

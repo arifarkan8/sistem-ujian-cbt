@@ -118,7 +118,7 @@ export default function BankSoalKunciPage() {
             });
 
             // 4. Kirim ke Database
-            const token = localStorage.getItem('token'); // Ambil token dari storage
+            const token = localStorage.getItem('cbt_token'); // Ambil token dari storage
             
             const response = await fetch('/api/guru/soal/import', {
                 method: 'POST',
@@ -186,7 +186,7 @@ export default function BankSoalKunciPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Kode Ujian</label>
-                        <input type="text" value={kodeUjian} onChange={(e) => setKodeUjian(e.target.value.toUpperCase())} placeholder="CONTOH: WEB1-PAS-2026" className="w-full px-5 py-4 text-slate-900 border border-slate-300 rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold tracking-wider" />
+                        <input type="text" value={kodeUjian} onChange={(e) => setKodeUjian(e.target.value.toUpperCase())} placeholder="CONTOH: MAPEL-PAS-2026" className="w-full px-5 py-4 text-slate-900 border border-slate-300 rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold tracking-wider" />
                     </div>
                     <div className="bg-blue-50/50 rounded-2xl p-4 border border-blue-100 flex items-start gap-3">
                         <Info size={18} className="text-blue-500 shrink-0 mt-1" />

@@ -22,9 +22,19 @@ export async function POST(req) {
 
         const data = await req.json();
 
-        // Validasi NISN ganda
-        const existingUser = await prisma.user.findUnique({ where: { username: data.nisn } });
-        if (existingUser) return Response.json({ message: "NISN ini sudah terdaftar!" }, { status: 400 });
+        // Validasi NISN ganda, tetapi bersihkan user stale bila akun lama tidak lagi terhubung ke siswa.
+        const existingUser = await prisma.user.findUnique({
+            where: { username: data.nisn },
+            include: { siswa: true }
+        });
+
+        if (existingUser) {
+            if (existingUser.siswa) {
+                return Response.json({ message: "NISN ini sudah terdaftar!" }, { status: 400 });
+            }
+            // Hapus akun user yang tersisa tanpa siswa karena data akademik sebelumnya dihapus.
+            await prisma.user.delete({ where: { id: existingUser.id } });
+        }
 
         // Manajemen Kelas (Pencarian dan Pembuatan yang Diperbaiki)
         let kelasRecord = await prisma.kelas.findFirst({ 

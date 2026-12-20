@@ -13,7 +13,7 @@ export default function GuruLoginPage() {
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
-    
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
     // State baru untuk Show/Hide Password
     const [showPassword, setShowPassword] = useState(false);
 
@@ -29,21 +29,34 @@ export default function GuruLoginPage() {
         setIsLoading(true);
 
         try {
-            const res = await fetch('/api/auth/login', {
+            const res = await fetch(`${baseUrl}/api/auth/login`, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, password })
             });
 
             const data = await res.json();
 
-            if (res.ok) {
-                localStorage.setItem('token', data.token);
-                localStorage.setItem('user', JSON.stringify(data.user));
-                router.push('/dashboard/guru');
-            } else {
+            if (!res.ok) {
                 setErrorMsg(data.message || "Gagal melakukan login");
+                return;
             }
+
+            if (data.user.role !== 'GURU' && data.user.role !== 'ADMIN') {
+                setErrorMsg('Akun tidak memiliki hak akses Guru.');
+                return;
+            }
+
+            localStorage.setItem('cbt_token', data.token);
+            localStorage.setItem('cbt_user', JSON.stringify(data.user));
+            setTimeout(() => {
+                router.push('/dashboard/guru');
+                // Fallback redirect jika HMR issues block navigation
+                setTimeout(() => {
+                    window.location.href = '/dashboard/guru';
+                }, 500);
+            }, 100);
         } catch (error) {
             console.error("Login error:", error);
             setErrorMsg("Terjadi kesalahan koneksi ke server");

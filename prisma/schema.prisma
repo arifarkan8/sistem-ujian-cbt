@@ -61,6 +61,7 @@ model Guru {
   userId          Int     @unique
   nama            String
   nip             String? @unique
+  mapelUtama      String? // Mata pelajaran utama yang diinput oleh admin (informasi saja)
   jk              String? // Menyimpan 'L' atau 'P'
   jabatan         String? // cth: "Guru Produktif RPL"
   statusPegawai   String? // cth: "Guru Tetap"

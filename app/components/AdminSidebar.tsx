@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
     LayoutDashboard,
     Users,
@@ -23,6 +23,13 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ isSidebarOpen, setIsSidebarOpen }: AdminSidebarProps) {
     const pathname = usePathname();
+    const router = useRouter();
+
+    const handleLogout = () => {
+        localStorage.removeItem('cbt_token');
+        localStorage.removeItem('cbt_user');
+        router.push('/');
+    };
 
     const menuItems = [
         { name: 'Dashboard', icon: LayoutDashboard, href: '/dashboard/admin' },
@@ -83,12 +90,13 @@ export default function AdminSidebar({ isSidebarOpen, setIsSidebarOpen }: AdminS
 
             {/* Tombol Logout */}
             <div className="p-4 border-t border-slate-800">
-                <Link href="/">
-                    <button className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors font-medium ${!isSidebarOpen && 'justify-center'}`}>
-                        <LogOut size={22} />
-                        {isSidebarOpen && <span>Keluar Sistem</span>}
-                    </button>
-                </Link>
+                <button 
+                    onClick={handleLogout}
+                    className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors font-medium ${!isSidebarOpen && 'justify-center'}`}
+                >
+                    <LogOut size={22} />
+                    {isSidebarOpen && <span>Keluar Sistem</span>}
+                </button>
             </div>
         </aside>
     );

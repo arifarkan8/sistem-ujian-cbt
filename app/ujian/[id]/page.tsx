@@ -36,6 +36,8 @@ export default function ExamInterfacePage() {
     
     const jawabanRef = useRef<Record<number, string>>({});
     const raguRef = useRef<Record<number, boolean>>({});
+    const pendingRef = useRef<Record<number, { jawaban?: string; ragu?: boolean }>>({});
+    const syncIntervalRef = useRef<any>(null);
     
     const [waktuSelesai, setWaktuSelesai] = useState<string | null>(null);
     const [waktuSisaDetik, setWaktuSisaDetik] = useState<number>(0);
@@ -44,6 +46,103 @@ export default function ExamInterfacePage() {
         jawabanRef.current = jawaban;
         raguRef.current = raguRagu;
     }, [jawaban, raguRagu]);
+
+    // LocalStorage key helper
+    const pendingKey = () => {
+        const sesiId = typeof window !== 'undefined' ? localStorage.getItem('cbt_sesi_id') : null;
+        return sesiId ? `cbt_autosave_${sesiId}` : null;
+    };
+
+    const savePendingToLocal = (soalId: number, data: { jawaban?: string; ragu?: boolean }) => {
+        try {
+            const key = pendingKey();
+            if (!key) return;
+            const raw = localStorage.getItem(key) || '{}';
+            const obj = JSON.parse(raw);
+            obj[soalId] = { ...(obj[soalId] || {}), ...data };
+            localStorage.setItem(key, JSON.stringify(obj));
+            pendingRef.current[soalId] = obj[soalId];
+        } catch (e) {
+            console.error('Failed to write pending autosave:', e);
+        }
+    };
+
+    const removePendingLocal = (soalId: number) => {
+        try {
+            const key = pendingKey();
+            if (!key) return;
+            const raw = localStorage.getItem(key) || '{}';
+            const obj = JSON.parse(raw);
+            delete obj[soalId];
+            localStorage.setItem(key, JSON.stringify(obj));
+            delete pendingRef.current[soalId];
+        } catch (e) {
+            console.error('Failed to remove pending autosave:', e);
+        }
+    };
+
+    // Kirim satu jawaban ke server
+    const saveAnswer = async (soalId: number, opsiValue?: string, ragu?: boolean) => {
+        try {
+            const token = localStorage.getItem('cbt_token');
+            const sesiId = localStorage.getItem('cbt_sesi_id');
+            if (!sesiId) return;
+
+            const res = await fetch('/api/ujian/jawab', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ sesiId, soalId, opsiValue, raguRagu: !!ragu }),
+            });
+
+            if (res.ok) {
+                removePendingLocal(soalId);
+            } else {
+                // Simpan untuk sinkronisasi ulang
+                savePendingToLocal(soalId, { jawaban: opsiValue, ragu: ragu });
+            }
+        } catch (error) {
+            // Offline atau error, simpan ke local
+            savePendingToLocal(soalId, { jawaban: opsiValue, ragu: ragu });
+        }
+    };
+
+    // Sinkronkan semua pending dari localStorage
+    const syncPending = async () => {
+        try {
+            const key = pendingKey();
+            if (!key) return;
+            const raw = localStorage.getItem(key) || '{}';
+            const obj: Record<number, { jawaban?: string; ragu?: boolean }> = JSON.parse(raw);
+            const token = localStorage.getItem('cbt_token');
+            const sesiId = localStorage.getItem('cbt_sesi_id');
+            if (!sesiId) return;
+
+            for (const k of Object.keys(obj)) {
+                const soalId = Number(k);
+                const entry = obj[soalId];
+                try {
+                    const res = await fetch('/api/ujian/jawab', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ sesiId, soalId, opsiValue: entry.jawaban, raguRagu: !!entry.ragu }),
+                    });
+                    if (res.ok) {
+                        removePendingLocal(soalId);
+                    }
+                } catch (e) {
+                    // keep pending
+                }
+            }
+        } catch (e) {
+            console.error('Sync pending failed:', e);
+        }
+    };
 
     // Fitur Keamanan (CCTV)
     useEffect(() => {
@@ -188,11 +287,56 @@ export default function ExamInterfacePage() {
 
     const handlePilihJawaban = (soalId: number, opsi: string) => {
         setJawaban(prev => ({ ...prev, [soalId]: opsi }));
+        // update ref cepat
+        jawabanRef.current = { ...jawabanRef.current, [soalId]: opsi };
+        // coba autosave langsung
+        saveAnswer(soalId, opsi, raguRef.current[soalId] || false);
     };
 
     const toggleRaguRagu = (soalId: number) => {
         setRaguRagu(prev => ({ ...prev, [soalId]: !prev[soalId] }));
+        // update ref cepat
+        const newRagu = !raguRef.current[soalId];
+        raguRef.current = { ...raguRef.current, [soalId]: newRagu };
+        // simpan autosave ragu
+        saveAnswer(soalId, jawabanRef.current[soalId], newRagu);
     };
+
+    // Muat pending dari localStorage setelah soal di-fetch
+    useEffect(() => {
+        if (soalList.length === 0) return;
+        try {
+            const key = pendingKey();
+            if (!key) return;
+            const raw = localStorage.getItem(key) || '{}';
+            const obj = JSON.parse(raw);
+            const mergedJawaban: Record<number, string> = {};
+            const mergedRagu: Record<number, boolean> = {};
+            for (const k of Object.keys(obj)) {
+                const id = Number(k);
+                if (obj[id].jawaban) mergedJawaban[id] = obj[id].jawaban;
+                if (typeof obj[id].ragu !== 'undefined') mergedRagu[id] = !!obj[id].ragu;
+                pendingRef.current[id] = obj[id];
+            }
+            if (Object.keys(mergedJawaban).length > 0) setJawaban(prev => ({ ...prev, ...mergedJawaban }));
+            if (Object.keys(mergedRagu).length > 0) setRaguRagu(prev => ({ ...prev, ...mergedRagu }));
+            // coba sinkronisasi awal
+            syncPending();
+        } catch (e) {
+            // ignore
+        }
+    }, [soalList]);
+
+    // Interval sinkronisasi berkala
+    useEffect(() => {
+        if (syncIntervalRef.current) clearInterval(syncIntervalRef.current);
+        syncIntervalRef.current = setInterval(() => {
+            syncPending();
+        }, 15000); // setiap 15 detik
+        return () => {
+            if (syncIntervalRef.current) clearInterval(syncIntervalRef.current);
+        };
+    }, []);
 
     // ==========================================
     // RENDER UI BLOKIR JIKA SISWA SUDAH SELESAI

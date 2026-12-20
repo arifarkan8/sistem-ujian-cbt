@@ -114,7 +114,7 @@ export default function DataAkademikPage() {
     // --- DELETE HANDLER ---
     const handleDelete = async () => {
         const token = localStorage.getItem("cbt_token");
-        const res = await fetch(`/api/admin/akademik?type=${deleteInfo.type}&id=${deleteInfo.id}`, { 
+        const res = await fetch(`/api/admin/akademik?type=${deleteInfo.type}&id=${deleteInfo.id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -148,9 +148,11 @@ export default function DataAkademikPage() {
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Search className="h-5 w-5 text-slate-400" /></div>
                             <input type="text" placeholder={`Cari Nama ${activeTab === 'kelas' ? 'Kelas' : 'Mapel'}...`} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full bg-white pl-10 pr-4 py-2 text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" />
                         </div>
-                        <button onClick={() => activeTab === 'kelas' ? openKelasModal() : openMapelModal()} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm">
-                            <Plus size={20} /> <span>Tambah {activeTab === 'kelas' ? 'Kelas' : 'Mapel'}</span>
-                        </button>
+                        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                            <button onClick={() => activeTab === 'kelas' ? openKelasModal() : openMapelModal()} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm">
+                                <Plus size={20} /> <span>Tambah {activeTab === 'kelas' ? 'Kelas' : 'Mapel'}</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -218,7 +220,17 @@ export default function DataAkademikPage() {
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-slate-700">Jurusan</label>
-                                <input required type="text" value={formKelas.jurusan} onChange={(e) => setFormKelas({...formKelas, jurusan: e.target.value})} placeholder="Contoh: Rekayasa Perangkat Lunak" className="w-full bg-white px-4 py-2 text-slate-900 border border-slate-300 rounded-lg outline-none focus:border-emerald-500 mt-1" />
+                                <select required value={formKelas.jurusan} onChange={(e) => setFormKelas({...formKelas, jurusan: e.target.value})} className="w-full bg-white text-slate-900 px-4 py-2 border border-slate-300 rounded-lg outline-none focus:border-emerald-500 mt-1 appearance-none">
+                                    <option value="">Pilih...</option>
+                                    <option value="Teknik Mesin">Teknik Mesin</option>
+                                    <option value="eknik Otomotif">Teknik Otomotif</option>
+                                    <option value="Teknik Elektronika">Teknik Elektronika</option>
+                                    <option value="Teknik Ketenagalistrikan">Teknik Ketenagalistrikan</option>
+                                    <option value="Teknik Komputer dan Telekomunikas">Teknik Komputer dan Telekomunikas</option>
+                                    <option value="Bisnis dan Manajemen">Bisnis dan Manajemen</option>
+                                    <option value="Pariwisata">Pariwisata</option>
+                                    <option value="Seni dan Industri Kreatif">Seni dan Industri Kreatif</option>
+                                </select>
                             </div>
                             <div className="pt-4 flex gap-3">
                                 <button type="button" onClick={() => setIsKelasModalOpen(false)} className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-50">Batal</button>

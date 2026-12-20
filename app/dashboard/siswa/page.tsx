@@ -30,15 +30,33 @@ export default function StudentDashboardHome() {
         fetchDaftarUjian();
     }, []);
 
-    // Fungsi pembantu untuk menyimpan sesi ke localStorage saat tombol diklik
-    const handleSaveSession = (item: any) => {
-        // Menggunakan item.sesiId, jika tidak ada fallback ke item.id
-        const targetSesiId = item.sesiId || item.id; 
-        
+    const handleSaveSession = async (item: any) => {
+        const targetSesiId = item.sesiId || item.id;
+
         if (targetSesiId) {
             localStorage.setItem("cbt_sesi_id", targetSesiId.toString());
-            localStorage.setItem("sesiId", targetSesiId.toString()); // Fallback untuk alternatif penamaan
+            localStorage.setItem("sesiId", targetSesiId.toString());
             console.log(` ✅ [DASHBOARD] Berhasil menyimpan sesiId: ${targetSesiId} untuk mapel: ${item.namaMapel}`);
+
+            const token = localStorage.getItem("cbt_token");
+            if (token) {
+                try {
+                    await fetch('/api/ujian/log', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            sesiId: targetSesiId,
+                            pesan: `memilih mata pelajaran ${item.namaMapel}`,
+                            type: 'join'
+                        })
+                    });
+                } catch (error) {
+                    console.error('Gagal mengirim log join:', error);
+                }
+            }
         } else {
             console.error(" ❌ [DASHBOARD] Gagal menyimpan sesiId karena data tidak ditemukan pada object item:", item);
         }

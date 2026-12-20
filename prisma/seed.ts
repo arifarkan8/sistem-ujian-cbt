@@ -1,6 +1,7 @@
-import { PrismaClient, Role, StatusSesi } from "@prisma/client";
+import pkg from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
 
 async function main() {
@@ -27,7 +28,7 @@ async function main() {
     data: {
       username: "admin",
       password: passwordDefault,
-      role: Role.ADMIN,
+      role: "ADMIN",
       admin: {
         create: {
           nama: "Administrator",
@@ -54,7 +55,7 @@ async function main() {
     data: {
       username: "guru",
       password: passwordDefault,
-      role: Role.GURU,
+      role: "GURU",
       guru: {
         create: {
           nama: "Budi Santoso",
@@ -76,7 +77,7 @@ async function main() {
     data: {
       username: "2026001",
       password: passwordDefault,
-      role: Role.SISWA,
+      role: "SISWA",
       siswa: {
         create: {
           nama: "Andi Pratama",
@@ -92,7 +93,7 @@ async function main() {
     data: {
       username: "2026002",
       password: passwordDefault,
-      role: Role.SISWA,
+      role: "SISWA",
       siswa: {
         create: {
           nama: "Siti Aminah",
@@ -103,13 +104,33 @@ async function main() {
     },
   });
 
-  // MAPEL
-  const mapel = await prisma.mapel.create({
+  // MAPEL GLOBAL (tanpa guruId, bisa dipilih oleh semua guru)
+  const mapelBahIndO = await prisma.mapel.create({
     data: {
-      namaMapel: "Pemrograman Web I",
-      guruId: userGuru.guru.id,
+      namaMapel: "Bahasa Indonesia",
     },
   });
+
+  const mapelBahIng = await prisma.mapel.create({
+    data: {
+      namaMapel: "Bahasa Inggris",
+    },
+  });
+
+  const mapelMat = await prisma.mapel.create({
+    data: {
+      namaMapel: "Matematika",
+    },
+  });
+
+  const mapelWeb = await prisma.mapel.create({
+    data: {
+      namaMapel: "Pemrograman Web",
+      guruId: userGuru.guru.id, // Link ke guru untuk seed data soal
+    },
+  });
+
+  const mapel = mapelWeb;
 
   // SOAL
   await prisma.soal.createMany({
@@ -150,11 +171,14 @@ async function main() {
   // SESI UJIAN
   await prisma.sesiUjian.create({
     data: {
+      namaUjian: "Ujian Pemrograman Web",
       mapelId: mapel.id,
+      kelasId: kelasXII.id,
+      tanggalUjian: new Date().toISOString().split('T')[0],
+      waktuMulai: "08:00",
+      waktuSelesai: "09:00",
+      status: "Menunggu",
       token: "ABC123",
-      waktuMulai: new Date(),
-      waktuSelesai: new Date(Date.now() + 60 * 60 * 1000),
-      status: StatusSesi.TERBUKA,
     },
   });
 

@@ -55,7 +55,23 @@ export async function GET() {
       };
     });
 
-    const logs = await prisma.aktivitasLog.findMany({
+    const ujianSiswaLogs = ujianSiswa.map((item) => {
+      const mapelName = item.sesi?.mapel?.namaMapel || "Mapel tidak diketahui";
+      const date = item.status === "SELESAI" ? item.selesai || new Date() : item.mulai || new Date();
+      const time = date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      const action = item.status === "SELESAI"
+        ? `${item.siswa.nama} telah menyelesaikan ujian ${mapelName}`
+        : `${item.siswa.nama} sedang mengerjakan ujian ${mapelName}`;
+      return {
+        date,
+        time: time || "-",
+        user: item.siswa.nama,
+        action,
+        type: item.status === "SELESAI" ? "success" : "info",
+      };
+    });
+
+    const systemLogs = await prisma.aktivitasLog.findMany({
       take: 5,
       orderBy: {
         waktu: "desc",
@@ -65,27 +81,32 @@ export async function GET() {
       },
     });
 
+    const systemActivityLogs = systemLogs.map((log) => ({
+      date: log.waktu,
+      time: log.waktu.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      user: log.user?.username || "Unknown",
+      action: log.aktivitas,
+      type: log.aktivitas.toLowerCase().includes("peringatan") ? "danger" : "info",
+    }));
+
+    const logs = [...ujianSiswaLogs, ...systemActivityLogs]
+      .sort((a, b) => b.date - a.date)
+      .map(({ date, ...rest }) => rest);
+
     return Response.json({
       stats: {
         totalPeserta,
         active,
         completed,
-        warnings: logs.filter((log) =>
+        warnings: systemLogs.filter((log) =>
           log.aktivitas.toLowerCase().includes("peringatan"),
         ).length,
       },
       students,
-      logs: logs.map((log) => ({
-        time: log.waktu.toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        user: log.user?.username || "Unknown",
-        action: log.aktivitas,
-        type: log.aktivitas.toLowerCase().includes("peringatan")
-          ? "danger"
-          : "info",
-      })),
+      logs,
     });
   } catch (error) {
     console.error("Error fetching monitoring data:", error);

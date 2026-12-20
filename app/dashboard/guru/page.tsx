@@ -19,15 +19,14 @@ export default function GuruDashboardHome() {
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
-                // PERBAIKAN 1: Ganti 'cbt_token' menjadi 'token' agar sinkron dengan layout dan login
-                const token = localStorage.getItem('token');
+                // Gunakan 'cbt_token' agar sinkron dengan login
+                const token = localStorage.getItem('cbt_token');
 
                 const res = await fetch('/api/guru/dashboard', {
                     headers: {
                         "Authorization": `Bearer ${token}`,
                         "Content-Type": "application/json"
                     },
-                    // PERBAIKAN 2: Tambahkan no-store agar Next.js tidak nge-cache request lama
                     cache: 'no-store'
                 });
 

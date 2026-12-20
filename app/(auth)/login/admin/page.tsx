@@ -16,6 +16,7 @@ export default function AdminLoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : "";
 
     // Fungsi Submit Login
     const handleLogin = async (e: React.FormEvent) => {
@@ -24,8 +25,9 @@ export default function AdminLoginPage() {
         setErrorMsg("");
 
         try {
-            const res = await fetch("/api/auth/login", { 
+            const res = await fetch(`${baseUrl}/api/auth/login`, { 
                 method: "POST",
+                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json",
                 },
@@ -50,7 +52,13 @@ export default function AdminLoginPage() {
             localStorage.setItem("cbt_token", data.token);
             localStorage.setItem("cbt_user", JSON.stringify(data.user));
 
-            router.push("/dashboard/admin");
+            setTimeout(() => {
+                router.push("/dashboard/admin");
+                // Fallback redirect jika HMR issues block navigation
+                setTimeout(() => {
+                    window.location.href = "/dashboard/admin";
+                }, 500);
+            }, 100);
 
         } catch (error: any) {
             setErrorMsg(error.message);
@@ -64,7 +72,7 @@ export default function AdminLoginPage() {
             <div className="w-full max-w-6xl bg-white rounded-[2rem] shadow-2xl shadow-slate-300/50 overflow-hidden flex flex-col lg:flex-row border border-slate-200">
 
                 {/* Sisi Kiri: Panel Informasi Admin */}
-                <div className="w-full lg:w-5/12 relative p-8 md:p-12 flex flex-col justify-between bg-[url('/gedung-sekolah.jpg')] bg-cover bg-center">
+               <div className="w-full lg:w-5/12 relative p-8 md:p-12 flex flex-col justify-between bg-[url('/bg-sekolah.jpg')] bg-cover bg-center">
                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/95 to-slate-900/95"></div>
 
                     <div className="relative z-10">

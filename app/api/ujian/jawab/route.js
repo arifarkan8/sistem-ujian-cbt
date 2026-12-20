@@ -9,7 +9,7 @@ export async function POST(req) {
         const token = authHeader.substring(7);
         const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret_dev");
 
-        const { sesiId, soalId, opsiValue } = await req.json();
+        const { sesiId, soalId, opsiValue, raguRagu } = await req.json();
 
         // 1. Cari data siswa
         const siswa = await prisma.siswa.findUnique({ where: { userId: decoded.id } });
@@ -32,14 +32,18 @@ export async function POST(req) {
         if (existingJawaban) {
             await prisma.jawaban.update({
                 where: { id: existingJawaban.id },
-                data: { jawaban: opsiValue } // <-- Ubah 'jawaban' jika di database namanya berbeda
+                data: {
+                    jawaban: opsiValue,
+                    raguRagu: typeof raguRagu === 'boolean' ? raguRagu : existingJawaban.raguRagu
+                }
             });
         } else {
             await prisma.jawaban.create({
                 data: {
                     ujianSiswaId: ujianSiswa.id,
                     soalId: soalId,
-                    jawaban: opsiValue // <-- Ubah 'jawaban' jika di database namanya berbeda
+                    jawaban: opsiValue,
+                    raguRagu: !!raguRagu
                 }
             });
         }

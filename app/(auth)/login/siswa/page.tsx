@@ -15,6 +15,7 @@ export default function StudentLoginPage() {
   // State untuk indikator loading dan error
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   
   // State baru untuk Show/Hide Password
   const [showPassword, setShowPassword] = useState(false);
@@ -26,8 +27,9 @@ export default function StudentLoginPage() {
     setErrorMsg("");
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
@@ -38,10 +40,20 @@ export default function StudentLoginPage() {
         throw new Error(data.message || "Gagal login, periksa NIS dan Sandi Anda.");
       }
 
+      if (data.user.role !== "SISWA") {
+        throw new Error("Akun tidak memiliki hak akses Siswa.");
+      }
+
       localStorage.setItem("cbt_token", data.token);
       localStorage.setItem("cbt_user", JSON.stringify(data.user));
 
-      router.push("/dashboard/siswa");
+      setTimeout(() => {
+        router.push("/dashboard/siswa");
+        // Fallback redirect jika HMR issues block navigation
+        setTimeout(() => {
+          window.location.href = "/dashboard/siswa";
+        }, 500);
+      }, 100);
 
     } catch (err: any) {
       setErrorMsg(err.message);

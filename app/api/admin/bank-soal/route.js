@@ -27,7 +27,7 @@ export async function GET(req) {
         const formattedData = mapelList.map(m => ({
             id: m.id,
             kode: m.kodeMapel || "-",
-            mapel: m.namaMapel,
+            mapel: m.kodeMapel ? `${m.kodeMapel} - ${m.namaMapel}` : m.namaMapel,
             guru: m.guru?.nama || "Belum diatur",
             jumlahSoal: m._count.soal,
             status: m._count.soal > 0 ? "Siap Uji" : "Draft" // Status otomatis

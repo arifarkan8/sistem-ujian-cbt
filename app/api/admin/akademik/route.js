@@ -75,9 +75,33 @@ export async function DELETE(req) {
         const type = url.searchParams.get("type");
         const id = parseInt(url.searchParams.get("id"));
 
-        if (type === 'kelas') {
+        if (type === 'all') {
+            await prisma.jawaban.deleteMany({});
+            await prisma.nilai.deleteMany({});
+            await prisma.ujianSiswa.deleteMany({});
+            await prisma.sesiUjian.deleteMany({});
+            await prisma.soal.deleteMany({});
+            await prisma.mapel.deleteMany({});
+            await prisma.user.deleteMany({ where: { role: 'SISWA' } });
+            await prisma.kelas.deleteMany({});
+        } else if (type === 'kelas') {
+            // Hapus jawaban dan nilai terkait kelas agar constraint bersih
+            await prisma.jawaban.deleteMany({ where: { ujianSiswa: { sesi: { kelasId: id } } } });
+            await prisma.nilai.deleteMany({ where: { OR: [{ siswa: { kelasId: id } }, { sesi: { kelasId: id } }] } });
+
+            // Hapus semua ujian siswa yang terkait dengan kelas
+            await prisma.ujianSiswa.deleteMany({
+                where: { OR: [{ sesi: { kelasId: id } }, { siswa: { kelasId: id } }] }
+            });
+
+            // Hapus sesi ujian dan siswa yang terkait
+            await prisma.sesiUjian.deleteMany({ where: { kelasId: id } });
+            await prisma.siswa.deleteMany({ where: { kelasId: id } });
             await prisma.kelas.delete({ where: { id } });
         } else {
+            // Hapus paket mapel beserta soal dan sesi ujian yang terkait
+            await prisma.soal.deleteMany({ where: { mapelId: id } });
+            await prisma.sesiUjian.deleteMany({ where: { mapelId: id } });
             await prisma.mapel.delete({ where: { id } });
         }
         return Response.json({ success: true, message: "Data berhasil dihapus!" });

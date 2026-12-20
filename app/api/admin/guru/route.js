@@ -31,31 +31,15 @@ export async function POST(req) {
                         jk: data.jk,
                         jabatan: data.jabatan,
                         statusPegawai: data.statusPegawai,
-                        email: data.email,
+                        email: data.email ? data.email : null,
+                        mapelUtama: data.mapelName ? data.mapelName : null
                     }
                 }
             },
             include: { guru: true }
         });
-
-        // PERBAIKAN: Hubungkan Mapel Tanpa Duplikat
-        if (data.mapelName) {
-            const allMapels = await prisma.mapel.findMany();
-            const existingMapel = allMapels.find(m => m.namaMapel.toLowerCase() === data.mapelName.toLowerCase());
-
-            if (existingMapel) {
-                // Jika namanya sudah ada, update guruId-nya
-                await prisma.mapel.update({
-                    where: { id: existingMapel.id },
-                    data: { guruId: newGuru.guru.id }
-                });
-            } else {
-                // Jika benar-benar baru, create
-                await prisma.mapel.create({
-                    data: { namaMapel: data.mapelName, guruId: newGuru.guru.id }
-                });
-            }
-        }
+        // NOTE: Tidak lagi membuat/menautkan entri Mapel saat admin memilih Mata Pelajaran Utama.
+        // Pilihan ini hanya disimpan sebagai informasi di `guru.mapelUtama`.
 
         return Response.json({ success: true, message: "Data guru berhasil ditambahkan!" });
     } catch (error) {

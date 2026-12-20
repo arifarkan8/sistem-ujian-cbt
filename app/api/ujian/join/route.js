@@ -31,14 +31,17 @@ export async function POST(req) {
       return Response.json({ message: "Token ujian diperlukan" }, { status: 400 });
     }
 
-    // 3. Cari sesi ujian berdasarkan token yang diinput
+    // 3. Cari sesi ujian berdasarkan token yang diinput dan pastikan kelas siswa cocok
     const sesi = await prisma.sesiUjian.findFirst({
-      where: { token },
+      where: {
+        token,
+        kelasId: siswaData.kelasId,
+      },
       include: { mapel: true },
     });
 
     if (!sesi) {
-      return Response.json({ message: "Token ujian tidak valid" }, { status: 404 });
+      return Response.json({ message: "Token ujian tidak valid atau tidak ditujukan untuk kelas Anda" }, { status: 404 });
     }
 
     // 4. Cek apakah waktu admin harian masih aktif
